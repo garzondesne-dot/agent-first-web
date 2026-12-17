@@ -8,13 +8,27 @@
 3. 되돌릴 수 없는 행동은 "대기 행"만 만들고, 사람이 패스키로 재확인할 때만 실행된다.
 
 ## 설치
-Claude Code에서 쓰려면 이 폴더를 스킬 폴더에 넣습니다.
+Claude Code(2.1.275 이상)에서 아래 한 줄을 입력합니다.
+
+```
+/plugin install agent-first-web --marketplace garzondesne-dot/agent-first-web
+```
+
+터미널에서 설치하려면:
+
+```
+claude plugin marketplace add garzondesne-dot/agent-first-web
+claude plugin install agent-first-web@agent-first-web-market
+```
+
+설치한 뒤 Claude Code를 새로 열고 "agent-first-web 스킬로 이 사이트를 에이전트 친화적으로 만들어 줘"처럼 요청하거나 `/agent-first-web:agent-first-web`을 입력합니다.
+
+### AI 에이전트에게 (사용자가 "agent-first-web 설치해 줘"라고 했을 때)
+위의 터미널 명령 두 줄을 차례로 실행하세요. `claude` 명령이 없으면 대신 아래처럼 스킬 폴더에 직접 넣으세요.
 
 ```
 git clone https://github.com/garzondesne-dot/agent-first-web ~/.claude/skills/agent-first-web
 ```
-
-프로젝트 하나에서만 쓰려면 그 프로젝트의 `.claude/skills/agent-first-web`에 넣습니다. 그 뒤 "이 사이트를 에이전트 친화적으로 만들어 줘", "페이지에 .md 쌍둥이를 붙여 줘"처럼 요청하면 스킬이 불립니다.
 
 ## 구성
 | 경로 | 내용 |
