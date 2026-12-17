@@ -86,3 +86,32 @@ CREATE TABLE slots (
   hold_expires_at TIMESTAMP,
   version         INTEGER NOT NULL DEFAULT 1
 );
+
+-- 에이전트 결제 사전 한도 (references/payments.md 방식 나). 금액은 최소 화폐 단위 정수
+CREATE TABLE payment_mandates (
+  id                TEXT PRIMARY KEY,
+  user_id           TEXT NOT NULL,
+  token_id          TEXT NOT NULL,            -- 이 한도를 쓸 수 있는 에이전트 토큰 하나
+  payment_method_id TEXT NOT NULL,            -- 결제 대행사가 준 토큰의 식별자. 카드 번호를 저장하지 않는다
+  currency          TEXT NOT NULL,
+  per_payment_max   INTEGER NOT NULL,
+  period_max        INTEGER NOT NULL,
+  period            TEXT NOT NULL,            -- day | week | month
+  spent_in_period   INTEGER NOT NULL DEFAULT 0,
+  period_started_at TIMESTAMP NOT NULL,
+  allowed_actions   TEXT NOT NULL,            -- JSON 배열
+  expires_at        TIMESTAMP NOT NULL,
+  revoked_at        TIMESTAMP,
+  created_at        TIMESTAMP NOT NULL        -- 만들 때 패스키 서명을 검증한다
+);
+CREATE INDEX payment_mandates_token ON payment_mandates (token_id);
+
+CREATE TABLE quotes (
+  id          TEXT PRIMARY KEY,
+  principal   TEXT NOT NULL,
+  payload     TEXT NOT NULL,                  -- 무엇을 얼마에: 정규화 JSON
+  total       INTEGER NOT NULL,
+  currency    TEXT NOT NULL,
+  expires_at  TIMESTAMP NOT NULL,
+  used_at     TIMESTAMP                       -- 견적은 한 번만 쓴다 (UPDATE ... WHERE used_at IS NULL)
+);
