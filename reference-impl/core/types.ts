@@ -1,5 +1,21 @@
 // 페이지 모델: 로더가 돌려주는 단 하나의 원천. HTML 템플릿과 Markdown 직렬화기가 둘 다 이것을 그린다.
 
+/** 공개 범위. 직렬화기는 요청 주체가 볼 수 없는 등급을 빼고 자리 표시 한 줄만 남긴다 (private-content.md) */
+export type Visibility = "public" | "locked" | "private";
+
+/** 결과물 파일 (files.md). 파일 내용은 넣지 않고 받을 주소만 넣는다 */
+export interface FileRef {
+  name: string;
+  href: string;
+  media_type: string;
+  bytes: number;
+  sha256?: string;
+  expires_at?: string | null;
+  /** "same": 이 사이트 주소라 행동과 같은 인증으로 받는다. "none": 서명된 외부 주소라 인증 헤더를 보내면 안 된다 */
+  auth?: "same" | "none";
+  visibility?: Visibility;
+}
+
 export interface ActionField {
   name: string;
   required: boolean;
@@ -20,9 +36,11 @@ export interface Action {
   needsApproval?: boolean;
   /** If-Match로 보낼 ETag (리소스 단위) */
   ifMatch?: string;
+  visibility?: Visibility;
 }
 
 export interface Table {
+  visibility?: Visibility;
   caption?: string;
   columns: string[];
   rows: (string | number)[][];
@@ -47,6 +65,7 @@ export interface PageModel {
   actions?: Action[];
   next?: Link[];
   ugc?: UgcBlock[];
+  files?: FileRef[];
   /** 목록이 잘렸는가 */
   truncated?: boolean;
   /** 리소스 하나를 나타내는 페이지면 그 ETag */

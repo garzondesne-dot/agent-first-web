@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { negotiate, fromAccept, wantsBodyResponse } from "./negotiate.ts";
-import { toMarkdown } from "./markdown.ts";
+import { toMarkdown, lockedMarkdown, WITHHELD_LINE } from "./markdown.ts";
 import { cacheHeaders } from "./cache.ts";
 import { resolvePrincipal, requireScope } from "./principal.ts";
 import { checkCsrf } from "./csrf.ts";
@@ -162,4 +162,30 @@ test("csrf: 출처 전체 일치 + 토큰", () => {
   assert.equal(checkCsrf(mk({}), "https://site.example", "tok", "tok")!.status, 403);
   assert.equal(checkCsrf(mk({ origin: "https://site.example" }), "https://site.example", "tok", "bad")!.status, 403);
   assert.equal(checkCsrf(mk({ origin: "https://site.example", "x-csrf-token": "tok" }), "https://site.example", "tok", null), null);
+});
+
+test("toMarkdown: 공개 범위와 파일", () => {
+  const page = {
+    title: "문항 은행", summary: "문항 3개.",
+    tables: [
+      { columns: ["id", "단원"], rows: [["q1", "집합"]] },
+      { visibility: "private" as const, columns: ["id", "정답"], rows: [["q1", "SECRET"]] },
+    ],
+    actions: [{ name: "answer.view", label: "SECRET 보기", method: "POST" as const, href: "/SECRET", fields: [], visibility: "private" as const }],
+    files: [
+      { name: "학습지.pdf", href: "/f/w.pdf", media_type: "application/pdf", bytes: 482113 },
+      { name: "all.zip", href: "https://s.example/x?sig=1", media_type: "application/zip", bytes: 1930221, auth: "none" as const, expires_at: "2026-12-18T10:00:00+09:00" },
+      { name: "SECRET.pdf", href: "/SECRET", media_type: "application/pdf", bytes: 1, visibility: "private" as const },
+    ],
+  };
+  const pub = toMarkdown(page);
+  assert.ok(!pub.includes("SECRET"), pub);
+  assert.equal(pub.split(WITHHELD_LINE).length - 1, 1);
+  assert.ok(pub.includes("- 학습지.pdf · application/pdf · 471 KB · /f/w.pdf"));
+  assert.ok(pub.includes("- all.zip · application/zip · 1.8 MB · https://s.example/x?sig=1 · 인증 헤더 없이 받기 · 2026-12-18T10:00:00+09:00까지"));
+  assert.ok(!pub.includes("## 행동"));
+  const teacher = toMarkdown(page, ["public", "locked", "private"]);
+  assert.ok(teacher.includes("SECRET") && !teacher.includes(WITHHELD_LINE));
+  const locked = lockedMarkdown("로그인한 교사만 볼 수 있습니다.", ["read 범위 토큰을 발급받으세요."]);
+  assert.match(locked, /^# 잠긴 페이지\n\n요약: 로그인한 교사만/);
 });
