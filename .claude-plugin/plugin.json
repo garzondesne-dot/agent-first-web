@@ -1,6 +1,6 @@
 {
   "name": "agent-first-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Skill for building or retrofitting websites so AI agents can read pages as Markdown (.md twin URLs) and act safely (form actions, idempotency keys, passkey approval)",
   "author": { "name": "garzondesne-dot" },
   "homepage": "https://github.com/garzondesne-dot/agent-first-web",

@@ -1,0 +1,5 @@
+# 비공개 기간(공개 전 시험, 심사·검수 중 등): 전체 차단
+# 공개로 바꿀 때 templates/robots.txt 로 바꾼다. 응답 헤더 X-Robots-Tag: noindex 도 함께 둔다.
+User-agent: *
+Content-Signal: search=no, ai-input=no, ai-train=no
+Disallow: /
