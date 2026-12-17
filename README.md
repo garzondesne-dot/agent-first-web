@@ -40,6 +40,7 @@ git clone https://github.com/garzondesne-dot/agent-first-web ~/.claude/skills/ag
 | `references/site-types.md` | 정적 사이트, 브라우저 안에서만 도는 기능, 여러 주소 |
 | `references/files.md` | 결과물이 파일(PDF·zip)일 때 |
 | `references/private-content.md` | 잠금·비공개 내용, 문항·정답 보호 |
+| `scripts/check-site.mjs` | `/skill.md`가 말한 것과 실제 사이트를 대조하는 점검 도구 |
 | `references/patterns.md` | 공통 패턴: 쇼핑, 숙박, 항공·버스·기차, 택시 호출, 시간 예약 |
 | `references/payments.md` | 에이전트 결제: 건별 승인, 사전 한도(위임) |
 | `references/checklist.md` | 출시 전 점검표 |
@@ -57,6 +58,7 @@ node --test reference-impl/core/ scripts/
 ```
 
 ## 상태
+- v0.4 (2026-12-17). 실제 사이트 안내문(0.1)에 대한 에이전트 피드백을 반영했습니다: 안내문에 머리말·범위·접근 조건을 두고, 형식을 명시한 요청이 조용히 HTML로 떨어지지 않게 하고, 오류 필드 이름을 형식과 상관없이 하나로 맞췄습니다. `scripts/check-site.mjs`로 문서와 실제가 맞는지 대조할 수 있습니다.
 - v0.3 (2026-12-17). 쇼핑·숙박·교통·호출·시간 예약의 공통 패턴과 에이전트 결제(건별 승인, 사전 한도) 문서를 더했습니다. 설계 문서이며 실제 결제 대행사와 연결해 시험한 적은 없습니다. 사전 한도 방식은 결제 대행사 약관과 법률 확인이 먼저입니다.
 - v0.2 (2026-12-17). 첫 실제 사이트 시험에서 드러난 한계 다섯 가지를 보완했습니다: 브라우저 안에서만 도는 기능, 파일 결과물, 서버가 페이지를 만들지 않는 정적 사이트, 잠금·비공개 내용, 여러 주소로 나뉜 서비스.
 - v0.1은 "서버가 페이지를 만들고 POST 주소가 있는 사이트"만 다뤘습니다.

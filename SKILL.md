@@ -33,6 +33,7 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 9. **실측과 점검:** `scripts/measure-tokens.mjs`로 HTML 대비 .md 크기를 재고, `references/checklist.md`를 하나씩 확인한다.
 
 ## 반드시 지킬 것
+- **문서와 실제가 같아야 한다.** `/skill.md`에는 실제로 되는 것만 적고, 범위(다루는 경로·다루지 않는 경로)와 버전을 적는다. 형식을 명시한 요청에 조용히 HTML을 주지 않는다. 배포 전에 `node scripts/check-site.mjs https://주소`를 돌려 실패 0을 확인한다.
 - 페이지마다 Markdown 템플릿을 따로 만들지 않는다. 사람 화면과 에이전트 화면이 조용히 어긋난다.
 - 링크·URL·GET 요청만으로 상태가 바뀌는 일은 없다. 승인 URL은 화면을 찾는 식별자일 뿐 권한이 아니다.
 - 이메일 링크나 토큰만으로 되돌릴 수 없는 행동을 승인하는 길(`/confirm/:token` 류)을 만들지 않는다.
@@ -80,6 +81,7 @@ MCP 어댑터(Streamable HTTP 전송만)를 같은 행동 목록 위에 얹는�
 - `references/site-types.md` — 사이트 유형별 경로: 정적 사이트, 브라우저 안 기능, 여러 주소
 - `references/files.md` — 결과물이 파일(PDF·zip)일 때의 응답 형식
 - `references/private-content.md` — 잠금·비공개 내용, 문항·정답 보호
+- `scripts/check-site.mjs` — 문서와 실제의 일치 점검: `/skill.md`가 말한 것과 사이트가 실제로 하는 것을 대조한다 (GET만 보냄)
 - `references/patterns.md` — 공통 패턴: 쇼핑, 숙박, 좌석 운송(항공·버스·기차), 호출(택시), 시간 예약
 - `references/payments.md` — 에이전트 결제: 건별 승인, 사전 한도(위임)
 - `references/checklist.md` — 출시 전 점검표
