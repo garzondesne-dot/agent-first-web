@@ -28,6 +28,18 @@
   | `breakdown[]` | `{label, amount}`: 상품가, 배송비, 세금, 수수료, 할인 |
   | `cancellation` | `{free_until, fee_after, text}`: 무료 취소 시한, 그 뒤 수수료, 사람이 읽는 문장 |
   | `requires` | 확정에 더 필요한 것. 예: `["passenger_info", "shipping_address"]` |
+- **매개변수 없이 불러도 쓸 수 있는 목록을 준다.** 날짜·인원이 필요한 목록(숙소, 항공편)을 매개변수 없이 요청하면 빈 화면이나 안내문이 아니라, 기본값을 적용한 목록과 가격을 주고 **적용한 기본값을 `applied_defaults`에 적는다**(`.md`에는 "적용한 기본값" 줄로). 기본값 규칙(예: 체크인은 오늘+7일, 1박, 2명)은 `/skill.md`에도 적는다. 에이전트가 화면을 열어 기본값을 확인할 일이 없어진다.
+  ```json
+  {"summary": "12월 24일 1박, 2명 기준 숙소 1곳입니다.",
+   "data": {"applied_defaults": {"check_in": "2026-12-24", "check_out": "2026-12-25", "guests": 2, "timezone": "Asia/Seoul"},
+            "items": [{"room_id": "room_deluxe_double", "name": "디럭스 더블", "nights": 1, "price_per_night": 89000, "total": 89000, "currency": "KRW", "tax_included": true}]},
+   "truncated": false, "next": []}
+  ```
+- 목록 공통 매개변수: `sort=price_asc|price_desc|recommended`, `limit`(기본 20, 최대 100), `cursor`. 다음 쪽은 `next`의 `next_page` 항목에 `cursor`가 든 주소로 준다.
+- **견적은 스냅샷이다.** 발급 뒤 가격표가 바뀌어도 만료 전까지 총액이 고정되고, 만료된 견적으로는 결제할 수 없다. 견적 응답에 줄별 내역 `lines[]`(`{type, name, qty, unit_price, amount}`)를 넣어 사람에게 보여 줄 승인 내용이 그대로 나오게 한다.
+- **묶음 견적:** 한 번에 살 것이 여러 종류면(상품 + 숙소 + 항공) 한 견적·한 총액으로 묶을 수 있게 한다(`items[]`에 `type`별 항목). 사람의 승인이 세 번에서 한 번으로 준다. 사이트 문서가 에이전트 쪽의 승인 규칙을 면제해 줄 수는 없으므로, 면제를 선언하지 말고 묶어서 횟수를 줄인다.
+- **완료는 에이전트가 스스로 확인한다.** `GET /orders?quote_id=…`로 그 견적에서 나온 주문을 찾을 수 있게 한다. 사람이 주문 번호를 불러 줄 필요가 없다. 주문 응답은 `status`(`pending | paid | failed | cancelled | expired` 고정), `total`, `currency`, `paid_at`, `lines[]`, 시험 여부(`mode`, `mock`)를 준다. 에이전트는 자기 토큰이 만든 견적의 주문만 볼 수 있다.
+- 무료로 자동 배정되는 것(무료 좌석 등)은 `"seat": "auto_free"`처럼 값으로 고를 수 있게 한다. "부가 옵션 없이"라는 지시와 필수 선택이 부딪치지 않는다.
 - 시간은 모두 ISO 8601 + 시간대(`2026-12-18T14:00:00+09:00`). 날짜만이면 `2026-12-18`.
 - 목록은 페이지당 개수를 제한하고 `truncated`와 `next`로 다음 쪽을 준다.
 - 공통 오류 코드: `NOT_AVAILABLE`(품절·만석), `PRICE_CHANGED`(견적 뒤 가격 바뀜 → 새 견적), `QUOTE_EXPIRED`, `OPTION_REQUIRED`(옵션 미선택), `HOLD_EXPIRED`, `NOT_CANCELLABLE`, `MISSING_INFO`(`requires`가 안 채워짐).
