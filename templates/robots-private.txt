@@ -1,0 +1,9 @@
+# 비공개 시험판용. 검색·학습용 수집은 막고, 사용자가 직접 초대한 에이전트만 /skill.md 를 읽게 한다.
+# robots.txt 는 "자동 수집"에 대한 의사 표시다. 사용자의 지시로 온 에이전트의 접근과 인증된 호출은
+# /skill.md 의 「접근 조건」 절에서 따로 설명한다. 두 문서가 서로 다른 말을 하지 않게 한다.
+User-Agent: *
+Content-Signal: search=no, ai-input=no, ai-train=no
+Allow: /skill.md
+Allow: /llms.txt
+Disallow: /
+# 이 설정을 언제까지 둘지 정해 둔다: {YYYY-MM-DD 까지 비공개}. 공개할 때 templates/robots.txt 로 바꾼다.
