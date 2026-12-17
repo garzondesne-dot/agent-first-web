@@ -28,19 +28,29 @@ export function toMarkdown(page: PageModel): string {
         lines.push(`- ${a.name} · ${inline(a.label)} · 사람 화면에서만 (브라우저 안에서 계산, 에이전트 경로 없음) · ${a.href}`);
         continue;
       }
+      if (a.needsHuman) {
+        lines.push(`- ${a.name} · ${inline(a.label)} · ⛔ 사람 확인 필요: 에이전트는 이 요청을 보내지 말고 멈추세요. 사용자에게 ${a.handoffUrl ? `이 주소를 건네세요 ${a.handoffUrl}` : "이 화면에서 직접 하라고 알리세요"}`);
+        continue;
+      }
+      const fixed = a.fields.filter((f) => f.value !== undefined);
       const fields = a.fields
-        .map((f) => `${f.name}${f.required ? "" : "?"}${f.choices ? ` (${f.choices.map(inline).join("|")})` : ""}`)
+        .filter((f) => f.value === undefined)
+        .map((f) => `${f.name}${f.multiple ? "[]" : ""}${f.required ? "" : "?"}${f.choices ? ` (${f.choices.map(inline).join("|")})` : ""}`)
         .join(", ");
-      const headers = ["Idempotency-Key"];
+      const fixedStr = fixed.map((f) => `${f.name}=${inline(f.value!)}`).join(", ");
+      const headers: string[] = [];
+      if (a.method === "POST" && a.idempotencyHeader !== false) headers.push("Idempotency-Key");
       if (a.ifMatch) headers.unshift(`If-Match: ${a.ifMatch}`);
       lines.push(
         `- ${a.name} · ${inline(a.label)} · ${a.method} ${a.href}` +
+          (a.method === "GET" ? " (쿼리로)" : "") +
           (fields ? ` · 필드 ${fields}` : "") +
-          ` · 헤더 ${headers.join(", ")}` +
+          (fixedStr ? ` · 고정 값 ${fixedStr}` : "") +
+          (headers.length ? ` · 헤더 ${headers.join(", ")}` : "") +
           (a.needsApproval ? " · 사람 승인 필요" : ""),
       );
       for (const f of a.fields) {
-        if (f.description) lines.push(`  - ${f.name}: ${inline(f.description)}`);
+        if (f.description && f.value === undefined) lines.push(`  - ${f.name}: ${inline(f.description)}`);
       }
     }
     out.push(lines.join("\n"));

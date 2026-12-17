@@ -6,6 +6,10 @@ export interface ActionField {
   /** 고를 수 있는 값 (예: 빈 슬롯 id들). 없으면 자유 입력 */
   choices?: string[];
   description?: string;
+  /** 바꾸면 안 되는 값(폼의 hidden 칸). 이 값 그대로 보낸다 */
+  value?: string;
+  /** 같은 이름으로 여러 값을 보낼 수 있다(체크박스 묶음 등) */
+  multiple?: boolean;
 }
 
 export interface Action {
@@ -13,9 +17,22 @@ export interface Action {
   name: string;
   /** 사람이 읽는 이름. 맥락을 넣는다 ("14:00–15:00 점유하기") */
   label: string;
-  method: "POST";
+  /** GET 은 상태를 바꾸지 않는 조회(검색·다음 화면 열기). href 에 필드를 쿼리로 붙여 연다 */
+  method: "GET" | "POST";
   href: string;
   fields: ActionField[];
+  /**
+   * 서버가 Idempotency-Key 헤더를 지키는가. 기본 true.
+   * 추출기로 만든 행동(서버가 이 계약을 모름)은 false → Markdown 에 헤더를 적지 않는다.
+   */
+  idempotencyHeader?: boolean;
+  /**
+   * 사람이 해야 하는 행동(결제·구매·삭제·발송). 서버 승인 장치가 없어도 기본으로 에이전트를 멈춰 세운다.
+   * Markdown 은 필드를 적지 않고 "멈추고 handoffUrl 을 사용자에게 건네라"고 적는다. 강제력은 없다(서버 승인은 규칙 10).
+   */
+  needsHuman?: boolean;
+  /** needsHuman 일 때 사용자에게 건넬 주소(보통 지금 페이지) */
+  handoffUrl?: string;
   /** 사람 패스키 승인이 필요한가 */
   needsApproval?: boolean;
   /** If-Match로 보낼 ETag (리소스 단위) */
