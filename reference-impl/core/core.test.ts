@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { negotiate, fromAccept, wantsBodyResponse } from "./negotiate.ts";
-import { toMarkdown, lockedMarkdown, WITHHELD_LINE } from "./markdown.ts";
+import { toMarkdown, lockedMarkdown, errorMarkdown, WITHHELD_LINE } from "./markdown.ts";
 import { cacheHeaders } from "./cache.ts";
 import { resolvePrincipal, requireScope } from "./principal.ts";
 import { checkCsrf } from "./csrf.ts";
@@ -188,4 +188,10 @@ test("toMarkdown: 공개 범위와 파일", () => {
   assert.ok(teacher.includes("SECRET") && !teacher.includes(WITHHELD_LINE));
   const locked = lockedMarkdown("로그인한 교사만 볼 수 있습니다.", ["read 범위 토큰을 발급받으세요."]);
   assert.match(locked, /^# 잠긴 페이지\n\n요약: 로그인한 교사만/);
+});
+
+test("errorMarkdown: JSON 오류와 같은 이름의 4필드", () => {
+  const md = errorMarkdown({ code: "NOT_FOUND", reason: "없는\n주소", recoverable: false, suggested_fix: "/skill.md의 페이지 목록을 보세요." });
+  for (const k of ["code: NOT_FOUND", "reason: 없는 주소", "recoverable: false", "suggested_fix: /skill.md"]) assert.ok(md.includes(`- ${k}`), md);
+  assert.ok(lockedMarkdown("교사만 볼 수 있습니다.", ["토큰을 발급받으세요."]).includes("- code: AUTH_REQUIRED"));
 });

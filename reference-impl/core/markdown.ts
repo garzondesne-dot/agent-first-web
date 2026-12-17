@@ -81,8 +81,16 @@ function size(bytes: number): string {
 }
 
 /** 잠긴 페이지를 .md로 요청했을 때의 본문 (private-content.md). 내용의 일부(제목, 미리보기)를 넣지 않는다. */
-export function lockedMarkdown(reason: string, howToOpen: string[]): string {
-  return [`# 잠긴 페이지`, `요약: ${inline(reason)}`, ["## 여는 방법", ...howToOpen.map((h) => `- ${inline(h)}`)].join("\n"), "## next\n- 공개 안내 · /skill.md"].join("\n\n") + "\n";
+export function lockedMarkdown(reason: string, howToOpen: string[], code = "AUTH_REQUIRED"): string {
+  return [`# 잠긴 페이지`, `요약: ${inline(reason)}`, `- code: ${code}\n- reason: ${inline(reason)}\n- recoverable: true\n- suggested_fix: ${inline(howToOpen[0] ?? "/skill.md를 읽으세요.")}`, ["## 여는 방법", ...howToOpen.map((h) => `- ${inline(h)}`)].join("\n"), "## next\n- 공개 안내 · /skill.md"].join("\n\n") + "\n";
+}
+
+/**
+ * .md로 요청한 페이지의 오류 본문. JSON 오류와 **같은 이름의 4필드**를 "- 이름: 값" 줄로 싣는다.
+ * 형식이 달라도 기계가 읽는 이름은 하나다.
+ */
+export function errorMarkdown(err: { code: string; reason: string; recoverable: boolean; suggested_fix: string }): string {
+  return `# 오류\n\n- code: ${inline(err.code)}\n- reason: ${inline(err.reason)}\n- recoverable: ${err.recoverable}\n- suggested_fix: ${inline(err.suggested_fix)}\n\n## next\n- 안내 · /skill.md\n`;
 }
 
 /** 한 줄 안에서 줄바꿈 제거 */
