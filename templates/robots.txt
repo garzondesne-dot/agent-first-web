@@ -1,0 +1,11 @@
+# 콘텐츠 사용 의사 (Content-Signal: Cloudflare 제안 형식, 법적 구속력은 확인 안 됨)
+# search = 검색 색인, ai-input = AI 답변에 실시간 입력, ai-train = AI 학습
+User-Agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /settings/
+# /approvals/ 는 막지 않는다. 에이전트가 승인 상태(/approvals/{id}.md)를 확인해야 한다.
+# 색인 방지는 응답 헤더 X-Robots-Tag: noindex 와 인증으로 한다.
+
+# 에이전트 안내 문서
+# https://{host}/skill.md
