@@ -15,7 +15,14 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 ## 작업 순서
 이 스킬을 쓸 때는 아래 순서를 따른다. 각 단계의 세부 규칙은 `references/`에 있다.
 
-1. **현황 파악:** 프레임워크, 라우팅 방식, 세션·인증 방식, DB, CDN, 페이지 목록, 행동(POST) 목록을 표로 정리한다. 행동마다 "되돌릴 수 있음 / TTL로 자동 만료 / 되돌릴 수 없음"을 분류한다.
+1. **현황 파악 (코드를 고치기 전에 반드시):** 프레임워크, 라우팅 방식, 세션·인증 방식, DB, CDN을 적고, **기능 분류표**를 만든다. 기능마다 "어디서 도나(서버 / 브라우저 안 / 정적 파일) · 결과물(페이지 / 기록 / 파일) · 공개 범위(공개 / 잠금 / 비공개) · 출처(주소)"를 적는다. 행동은 "되돌릴 수 있음 / TTL로 자동 만료 / 되돌릴 수 없음"도 분류한다. → `references/site-types.md` 0절
+   - 서버가 페이지를 만들지 않는다(정적·손으로 쓴 HTML) → `site-types.md` 1절, `scripts/html-to-md.mjs`
+   - 브라우저 안에서만 도는 기능이 있다 → **B단계를 바로 적용할 수 없다.** `site-types.md` 2절에서 길(딥링크 / 자료 공개 / 서버 행동)을 고르고 사용자에게 확인받는다
+   - 결과물이 파일이다 → `references/files.md`
+   - 잠금·비공개 내용이 있다 → `references/private-content.md`
+   - 주소가 여러 개다 → `site-types.md` 4절. 표에 모든 주소를 적고 한 주소씩 적용한다
+   - 쇼핑·숙박·항공·버스·택시·시간 예약처럼 흔한 흐름이다 → `references/patterns.md`의 공통 행동 이름을 쓰고, **이미 있는 서버 처리 함수에 연결만 한다**(가격·재고 계산을 다시 짜지 않는다)
+   - 결제가 있다 → `references/payments.md`. 기본은 건별 승인. 사전 한도(승인 없이 바로 결제)는 사용자가 명시적으로 고르고, 결제 대행사 약관과 법률 확인을 마친 뒤에만 실제 돈에 켠다
 2. **페이지 모델 정의:** 페이지마다 로더가 `{title, summary, tables, actions, next, ugc}`를 돌려주게 한다. → `references/rules.md` 규칙 1~3
 3. **협상과 직렬화:** `.md` 접미사, `?format=md`, `Accept`(q값 파싱) 순서로 html|md|json을 고르는 함수 하나와, 모든 페이지가 공유하는 Markdown 직렬화기 하나를 넣는다. → `reference-impl/core/negotiate.ts`, `markdown.ts`
 4. **발견 경로:** HTML 응답 헤더의 `Link: <…md>; rel="alternate"`, `<head>`의 같은 link 태그, `/skill.md`(정본 진입점, `/llms.txt`는 별칭). → `templates/skill.md`
@@ -31,6 +38,8 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 - 이메일 링크나 토큰만으로 되돌릴 수 없는 행동을 승인하는 길(`/confirm/:token` 류)을 만들지 않는다.
 - 사용자 작성 콘텐츠(UGC)는 라벨 붙은 블록에 격리하고, `next`·행동 목록에 절대 넣지 않는다.
 - 효과를 말할 때 두 부류를 나눈다. HTTP로 읽는 에이전트에게는 .md·행동 설명이 효과이고, 브라우저 화면을 보고 움직이는 에이전트에게는 접근성 규칙(규칙 11)이 효과의 전부다.
+- `.md`·JSON에는 HTML과 같은 접근 검사를 건다. 화면에서 가린 것(CSS 숨김, 펼치기, 브라우저 안 비밀번호)은 보호가 아니다. 정답·비공개 문항·개인 정보는 권한을 확인한 서버만 내보낸다.
+- 붙일 POST 주소가 없는데 행동을 만들었다고 하지 않는다. 브라우저 안 기능은 길을 고른 뒤에만 진행하고, 못 한 것은 못 했다고 `/skill.md`와 보고에 적는다.
 - 규격 상태를 단정하지 않는다. `references/standards.md`의 확인 날짜를 보고, 오래됐으면 다시 확인한다.
 
 ## 판단 기준 (의뢰인 조건)
@@ -46,11 +55,12 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 모든 사이트가 전부 필요하지는 않다. 사이트에 있는 것만큼만 적용한다.
 | 단계 | 사이트 조건 | 적용할 것 | 필요한 것 |
 |---|---|---|---|
-| A. 읽기 | 어떤 사이트든 (정적 사이트 포함) | .md 쌍둥이, 발견 경로, `/skill.md`, `robots.txt`, 접근성 규칙 | 서버 코드 약간 또는 빌드 때 .md 생성. DB 없음 |
+| A. 읽기 | 어떤 사이트든 (정적 사이트 포함) | .md 쌍둥이, 발견 경로, `/skill.md`, `robots.txt`, 접근성 규칙 | 서버 코드 약간 또는 빌드 때 .md 생성(`scripts/html-to-md.mjs`). DB 없음 |
+| A+. 딥링크 | 브라우저 안에서만 도는 기능이 있는 사이트 | 기능을 URL 쿼리로 재현되게 하고 `/skill.md`에 레시피로 적는다 | 화면 코드 수정 약간. 서버 없음 |
 | B. 행동 | 로그인과 POST가 있는 사이트 | 주체 구별, 에이전트 토큰, CSRF, 멱등 키, 원자적 점유, 봉투·오류 | 테이블 2~3개 (`agent_tokens`, `idempotency_keys`, `usage_log`) |
 | C. 승인 | 결제·삭제·외부 발송이 있는 사이트 | 대기 행 + 패스키 승인 | 테이블 3개, WebAuthn 라이브러리, 패스키 등록 화면 |
 
-A단계만으로 "토큰 절감" 효과는 이미 난다. B·C는 에이전트가 **행동**까지 해야 할 때만 한다.
+A단계만으로 "토큰 절감" 효과는 이미 난다. B·C는 에이전트가 **행동**까지 해야 할 때만 한다. B·C는 **서버에 그 기능이 있어야** 한다. 없으면 A+로 가거나, 기능을 서버로 옮긴 뒤에 B를 한다.
 
 ## `core/`가 대신 해 주지 않는 것
 참조 구현은 판단 규칙(협상, 직렬화, 봉투, 주체 판별, CSRF 검사, 멱등 흐름, 캐시)만 담는다. 아래는 서비스가 직접 만든다.
@@ -67,8 +77,14 @@ MCP 어댑터(Streamable HTTP 전송만)를 같은 행동 목록 위에 얹는�
 - `references/rules.md` — 설계 규칙 12개 (무엇을, 왜)
 - `references/http-contract.md` — 헤더, 상태 코드, 오류 코드, 멱등 키 계약
 - `references/approval.md` — 대기 행과 패스키 승인, 위협 모델
+- `references/site-types.md` — 사이트 유형별 경로: 정적 사이트, 브라우저 안 기능, 여러 주소
+- `references/files.md` — 결과물이 파일(PDF·zip)일 때의 응답 형식
+- `references/private-content.md` — 잠금·비공개 내용, 문항·정답 보호
+- `references/patterns.md` — 공통 패턴: 쇼핑, 숙박, 좌석 운송(항공·버스·기차), 호출(택시), 시간 예약
+- `references/payments.md` — 에이전트 결제: 건별 승인, 사전 한도(위임)
 - `references/checklist.md` — 출시 전 점검표
 - `references/standards.md` — 관련 규격 현황과 확인 날짜
 - `templates/` — `skill.md`, `robots.txt`, `schema.sql` 견본
 - `reference-impl/core/` — 프레임워크에 묶이지 않는 TypeScript 핵심 모듈 (Web 표준 `Request`/`Response`)
 - `scripts/measure-tokens.mjs` — HTML 대 .md 크기·토큰 추정 비교
+- `scripts/html-to-md.mjs` — 정적·손으로 쓴 HTML에서 .md 쌍둥이를 뽑는 도구

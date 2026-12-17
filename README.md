@@ -37,21 +37,29 @@ git clone https://github.com/garzondesne-dot/agent-first-web ~/.claude/skills/ag
 | `references/rules.md` | 설계 규칙 12개와 이유 |
 | `references/http-contract.md` | 헤더, 상태 코드, 오류 코드, 멱등 키 계약 |
 | `references/approval.md` | 대기 행 + 패스키 승인, 위협 모델 |
+| `references/site-types.md` | 정적 사이트, 브라우저 안에서만 도는 기능, 여러 주소 |
+| `references/files.md` | 결과물이 파일(PDF·zip)일 때 |
+| `references/private-content.md` | 잠금·비공개 내용, 문항·정답 보호 |
+| `references/patterns.md` | 공통 패턴: 쇼핑, 숙박, 항공·버스·기차, 택시 호출, 시간 예약 |
+| `references/payments.md` | 에이전트 결제: 건별 승인, 사전 한도(위임) |
 | `references/checklist.md` | 출시 전 점검표 |
 | `references/standards.md` | 관련 규격 현황과 확인 날짜 |
 | `templates/` | `/skill.md`, `robots.txt`, DB 스키마 견본 |
 | `reference-impl/core/` | 프레임워크에 묶이지 않는 TypeScript 핵심 모듈 |
 | `scripts/measure-tokens.mjs` | HTML 대 .md 크기 비교 |
+| `scripts/html-to-md.mjs` | 정적 HTML에서 .md 쌍둥이 뽑기 |
 
 ## 참조 구현 테스트
 Node 22.18 이상에서:
 
 ```
-node --test reference-impl/core/
+node --test reference-impl/core/ scripts/
 ```
 
 ## 상태
-- v0.1 (2026-12-17). 설계 검토 3회(자체 검토, GPT 반박 검토, 안티그래비티 검증 12건)를 반영했습니다.
+- v0.3 (2026-12-17). 쇼핑·숙박·교통·호출·시간 예약의 공통 패턴과 에이전트 결제(건별 승인, 사전 한도) 문서를 더했습니다. 설계 문서이며 실제 결제 대행사와 연결해 시험한 적은 없습니다. 사전 한도 방식은 결제 대행사 약관과 법률 확인이 먼저입니다.
+- v0.2 (2026-12-17). 첫 실제 사이트 시험에서 드러난 한계 다섯 가지를 보완했습니다: 브라우저 안에서만 도는 기능, 파일 결과물, 서버가 페이지를 만들지 않는 정적 사이트, 잠금·비공개 내용, 여러 주소로 나뉜 서비스.
+- v0.1은 "서버가 페이지를 만들고 POST 주소가 있는 사이트"만 다뤘습니다.
 - 참조 구현은 핵심 모듈(협상, 직렬화, 봉투, 주체, CSRF, 멱등성, 캐시)만 있습니다. 승인(WebAuthn) 검증 코드는 포함하지 않았습니다. 검증된 라이브러리를 쓰세요.
-- 실제 서비스에 적용해 실험한 결과는 아직 없습니다.
+- 실제 사이트에서 끝까지 확인된 것은 읽기(A단계)뿐입니다. 행동(B)·승인(C)·딥링크·파일 응답은 아직 실제 사이트에서 시험하지 않았습니다.
 - `references/standards.md`의 규격 상태는 AI가 웹 검색으로 확인한 것입니다. 중요한 결정 전에는 출처 원문을 다시 확인하세요.
