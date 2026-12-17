@@ -11,6 +11,8 @@
 
 ## 2. .md 쌍둥이 URL과 협상 순서
 - **규칙:** 형식을 고르는 순서는 ① 경로 끝 `.md` ② `?format=md|json` ③ `Accept` 헤더(q값 파싱) ④ 기본 html.
+- **조용히 다른 형식을 주지 않는다.** `.md`나 `?format=`으로 형식을 **명시해** 요청했는데 그 페이지가 그 형식을 못 주면 `406 FORMAT_NOT_AVAILABLE`(오류 4필드)을 준다. 200에 HTML을 주면 에이전트는 성공으로 알고 파싱하다 실패한다. 오류보다 나쁘다. (`Accept` 헤더만으로 요청한 경우는 HTML로 떨어져도 된다.)
+- **적용 범위를 말한 대로 지킨다.** "모든 페이지"라고 쓰려면 같은 주소 아래 모든 페이지가 되어야 한다. 일부만 되면 `/skill.md`에 되는 경로를 적고 그렇게 쓴다.
 - **이유:** `accept.includes("text/markdown")`는 q값을 무시한다(`text/markdown;q=0`도 md로 판정). URL 접미사는 캐시 키가 분명하고 에이전트가 고르기 쉽다.
 - **하는 법:** `reference-impl/core/negotiate.ts`. `Accept`로 형식이 바뀌는 응답에는 `Vary: Accept`를 붙인다.
 
@@ -20,12 +22,19 @@
 - **하는 법:** Markdown 응답에는 반대로 `Link: <원래 URL>; rel="canonical"`.
 
 ## 4. /skill.md 한 페이지 온보딩
-- **규칙:** `/skill.md`가 정본 진입점. `/llms.txt`는 같은 내용이거나 `/skill.md`로 301.
+- **규칙:** `/skill.md`가 정본 진입점. `/llms.txt`는 관례대로 **링크 목록을 담은 색인 파일**로 두고 `/skill.md`와 주요 `.md`를 가리킨다(`templates/llms.txt`). 리다이렉트로 두지 않는다.
+- **문서와 실제가 같아야 한다.** `/skill.md`가 말한 것(범위, 되는 형식, 행동 유무, 오류 형식)이 하나라도 실제와 다르면 에이전트는 문서 전체를 믿지 않는다. 배포 전과 사이트를 바꿀 때마다 `node scripts/check-site.mjs https://주소`로 대조한다.
+- `/skill.md`에는 머리말(`name`, `description`, `version`, `updated`, `canonical`), **범위**(다루는 경로와 다루지 않는 경로), 페이지 목록이 반드시 있다. 같은 주소에 안내가 다루지 않는 기능(시험 마켓 등)이 있으면 "다루지 않는 경로"에 적는다. 적지 않은 채 "행동이 없다"고 쓰지 않는다.
+- `robots.txt`가 사이트를 막고 있으면(비공개 시험판 등) `/skill.md`에 **접근 조건** 절을 둔다: "직접 초대받은 경우에만 읽으세요." robots와 안내가 서로 다른 말을 하지 않게 한다.
 - **내용:** 서비스 한 줄 소개, .md 규칙, 인증 방법, 멱등 키 규칙, 승인이 필요한 행동, 콘텐츠 사용 의사, **행동 표(이름·메서드·경로·필드·상태·지원 종료일·대체 행동)**.
 - **하는 법:** `templates/skill.md`.
 
 ## 5. 응답 봉투와 오류 4필드
 - **규칙:** 행동 응답(JSON)은 `{summary, data, truncated, next}`. 오류는 `{code, reason, recoverable, suggested_fix}`.
+- **`next`와 행동은 최상위 한 곳에만 둔다.** `data` 안에 `next`·`actions`를 또 넣지 않는다. `next`의 항목 모양은 하나: `{action, method, href, label?}`.
+- **뜻:** 행동(action) = 상태를 바꾸는 POST. `next` = 다음에 갈 수 있는 곳(GET 이동, 다음 쪽, 상태 확인). 행동이 없는 페이지도 `next`는 있을 수 있다.
+- **이어 읽기:** `truncated: true`면 `next`에 `{"action": "next_page", "method": "GET", "href": …}`가 반드시 있다. 없으면 잘린 것이 아니다.
+- **오류 필드 이름은 형식이 달라도 같다.** JSON은 4필드 객체, Markdown(`.md` 요청)은 `- code: …` 같은 줄 네 개(`errorMarkdown`). 404·406·500, 정적 파일(`/sitemap.xml` 등)의 404까지 같은 처리기를 탄다.
 - **이유:** 에이전트가 다음에 할 일을 본문만 보고 정한다. `summary`는 사람이 읽을 수 있는 한 문장.
 - **하는 법:** `reference-impl/core/envelope.ts`. 목록이 잘렸으면 `truncated: true`와 다음 페이지를 `next`에 넣는다.
 

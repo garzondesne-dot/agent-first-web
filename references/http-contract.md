@@ -41,7 +41,7 @@
 | 요청이 너무 큼 | 413 | `TOO_LARGE` | true |
 | 작업 실패 (상태 페이지 안) | 200 | `JOB_FAILED` | 경우에 따라 |
 
-JSON 오류 본문은 항상 4필드: `{"code","reason","recoverable","suggested_fix"}`. 예외 하나: **페이지를 `.md`로 요청했을 때의 401·403**은 같은 상태 코드에 Markdown 잠금 안내를 본문으로 준다(`private-content.md`). `suggested_fix`에는 에이전트가 바로 할 수 있는 요청을 적는다(예: `GET /rooms/3.md로 빈 슬롯을 다시 확인`).
+오류 본문은 항상 같은 이름의 4필드 `code, reason, recoverable, suggested_fix`를 싣는다. JSON 요청과 행동에는 객체로, `.md` 요청에는 Markdown의 `- code: …` 줄 네 개로(`errorMarkdown`, 잠긴 페이지는 `lockedMarkdown`). 없는 주소(404 `NOT_FOUND`)와 형식을 명시했는데 줄 수 없을 때(406 `FORMAT_NOT_AVAILABLE`)도 같다. 200에 다른 형식을 주지 않는다. `suggested_fix`에는 에이전트가 바로 할 수 있는 요청을 적는다(예: `GET /rooms/3.md로 빈 슬롯을 다시 확인`).
 
 ## 멱등 키 계약
 **누가 만드나**

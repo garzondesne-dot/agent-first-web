@@ -37,7 +37,7 @@ Cache-Control: no-store
 - 공개 안내 · /skill.md
 ```
 - JSON으로 요청했으면 오류 4필드: `AUTH_REQUIRED`(401) 또는 `FORBIDDEN_FOR_PRINCIPAL`(403).
-- 즉 401·403의 본문은 **요청한 형식을 따른다**: `.md` 요청에는 위의 Markdown 안내(`lockedMarkdown`), JSON 요청과 행동(POST)에는 오류 4필드. `resolvePrincipal`·`requireScope`가 돌려주는 JSON 오류는 페이지 핸들러가 `.md` 요청일 때 Markdown 안내로 바꿔 보낸다. 상태 코드는 같다.
+- 즉 401·403의 본문은 **요청한 형식을 따른다**: `.md` 요청에는 위의 Markdown 안내(`lockedMarkdown`. 본문에 `- code: AUTH_REQUIRED` 등 같은 이름의 4필드 줄이 들어간다), JSON 요청과 행동(POST)에는 오류 4필드. `resolvePrincipal`·`requireScope`가 돌려주는 JSON 오류는 페이지 핸들러가 `.md` 요청일 때 Markdown 안내로 바꿔 보낸다. 상태 코드는 같다.
 - 잠긴 페이지의 **존재 자체**가 비밀이면 404를 준다(승인 페이지와 같은 규칙).
 - 잠금 안내에 내용의 일부(제목, 미리보기)를 넣지 않는다.
 
