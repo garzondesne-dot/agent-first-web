@@ -6,6 +6,17 @@ export function toMarkdown(page: PageModel): string {
   out.push(`# ${inline(page.title)}`);
   out.push(`요약: ${inline(page.summary)}`);
 
+  for (const s of page.sections ?? []) {
+    const lines: string[] = [];
+    if (inline(s.heading)) lines.push(`## ${inline(s.heading)}`);
+    for (const b of s.blocks) {
+      if ("p" in b) { if (inline(b.p)) lines.push(inline(b.p)); continue; }
+      const items = b.list.map(inline).filter(Boolean);
+      if (items.length) lines.push(items.map((i) => `- ${i}`).join("\n"));
+    }
+    if (lines.length) out.push(lines.join("\n\n"));
+  }
+
   for (const t of page.tables ?? []) out.push(table(t));
 
   if (page.truncated) out.push("_목록이 잘렸습니다. 다음 페이지는 next를 보세요._");
@@ -13,6 +24,10 @@ export function toMarkdown(page: PageModel): string {
   if (page.actions?.length) {
     const lines = ["## 행동"];
     for (const a of page.actions) {
+      if (a.runsIn === "browser") {
+        lines.push(`- ${a.name} · ${inline(a.label)} · 사람 화면에서만 (브라우저 안에서 계산, 에이전트 경로 없음) · ${a.href}`);
+        continue;
+      }
       const fields = a.fields
         .map((f) => `${f.name}${f.required ? "" : "?"}${f.choices ? ` (${f.choices.map(inline).join("|")})` : ""}`)
         .join(", ");

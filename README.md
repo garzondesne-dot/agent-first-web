@@ -34,23 +34,27 @@ git clone https://github.com/garzondesne-dot/agent-first-web ~/.claude/skills/ag
 | 경로 | 내용 |
 |---|---|
 | `SKILL.md` | 스킬 본문: 원리, 작업 순서, 반드시 지킬 것 |
-| `references/rules.md` | 설계 규칙 12개와 이유 |
+| `references/rules.md` | 설계 규칙 18개와 이유 |
 | `references/http-contract.md` | 헤더, 상태 코드, 오류 코드, 멱등 키 계약 |
 | `references/approval.md` | 대기 행 + 패스키 승인, 위협 모델 |
 | `references/checklist.md` | 출시 전 점검표 |
 | `references/standards.md` | 관련 규격 현황과 확인 날짜 |
 | `templates/` | `/skill.md`, `robots.txt`, DB 스키마 견본 |
 | `reference-impl/core/` | 프레임워크에 묶이지 않는 TypeScript 핵심 모듈 |
-| `scripts/measure-tokens.mjs` | HTML 대 .md 크기 비교 |
+| `scripts/measure-tokens.mjs` | HTML 대 .md 크기 비교 (`-H`로 쿠키·토큰) |
+| `scripts/html-to-md.mjs` | 정적 HTML 에서 .md 쌍둥이 만들기 |
+| `references/deploy.md` | 런타임별 붙이는 법 |
 
 ## 참조 구현 테스트
 Node 22.18 이상에서:
 
 ```
-node --test reference-impl/core/
+node --test reference-impl/core/*.test.ts
 ```
 
 ## 상태
+- v0.2 (2026-12-17): 실제 사이트(잠긴 정적 소개 페이지 + 브라우저 안에서 도는 도구) 적용 시험에서 드러난 빈틈을 메웠습니다. 로더 없는 사이트용 HTML → 페이지 모델 추출기, 본문 `sections`, 브라우저 전용 행동 표시, 파일 결과(`FileRef`), 잠긴 사이트·비공개 기간·여러 하위 주소 규칙, 측정 도구 `-H`.
+- 아직 남은 한계: B·C단계(에이전트 토큰 발급 화면, 패스키 승인, 저장소 어댑터)는 여전히 서비스가 직접 만들어야 합니다. 브라우저 안에서만 도는 기능에는 에이전트 행동을 붙일 수 없습니다(규칙 16).
 - v0.1 (2026-12-17). 설계 검토 3회(자체 검토, GPT 반박 검토, 안티그래비티 검증 12건)를 반영했습니다.
 - 참조 구현은 핵심 모듈(협상, 직렬화, 봉투, 주체, CSRF, 멱등성, 캐시)만 있습니다. 승인(WebAuthn) 검증 코드는 포함하지 않았습니다. 검증된 라이브러리를 쓰세요.
 - 실제 서비스에 적용해 실험한 결과는 아직 없습니다.

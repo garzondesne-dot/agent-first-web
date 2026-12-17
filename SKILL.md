@@ -15,8 +15,8 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 ## 작업 순서
 이 스킬을 쓸 때는 아래 순서를 따른다. 각 단계의 세부 규칙은 `references/`에 있다.
 
-1. **현황 파악:** 프레임워크, 라우팅 방식, 세션·인증 방식, DB, CDN, 페이지 목록, 행동(POST) 목록을 표로 정리한다. 행동마다 "되돌릴 수 있음 / TTL로 자동 만료 / 되돌릴 수 없음"을 분류한다.
-2. **페이지 모델 정의:** 페이지마다 로더가 `{title, summary, tables, actions, next, ugc}`를 돌려주게 한다. → `references/rules.md` 규칙 1~3
+1. **현황 파악:** 프레임워크, 라우팅 방식, 세션·인증 방식, DB, CDN, 페이지 목록, 행동(POST) 목록을 표로 정리한다. 행동마다 "되돌릴 수 있음 / TTL로 자동 만료 / 되돌릴 수 없음"을 분류한다. 함께 적을 것: 로더가 있나(없으면 규칙 13), 사이트가 잠겨 있나·비공개 기간인가(규칙 15), 행동이 서버에서 도나 브라우저 안에서만 도나(규칙 16), 결과가 파일인가(규칙 17), 하위 주소가 여럿인가(규칙 18).
+2. **페이지 모델 정의:** 페이지마다 로더가 `{title, summary, sections, tables, actions, next, ugc}`를 돌려주게 한다. 로더가 없는 정적 사이트는 `extractPageModel`(HTML → 모델)을 쓴다. → `references/rules.md` 규칙 1~3, 13, 14
 3. **협상과 직렬화:** `.md` 접미사, `?format=md`, `Accept`(q값 파싱) 순서로 html|md|json을 고르는 함수 하나와, 모든 페이지가 공유하는 Markdown 직렬화기 하나를 넣는다. → `reference-impl/core/negotiate.ts`, `markdown.ts`
 4. **발견 경로:** HTML 응답 헤더의 `Link: <…md>; rel="alternate"`, `<head>`의 같은 link 태그, `/skill.md`(정본 진입점, `/llms.txt`는 별칭). → `templates/skill.md`
 5. **주체 구별:** 쿠키 세션 = 사람, `Authorization: Bearer` 에이전트 토큰 = 에이전트 #id. 토큰은 사람이 설정 화면에서 범위·만료를 정해 발급한다. → 규칙 6
@@ -46,11 +46,13 @@ description: 사람에게는 평범한 HTML 화면을, AI 에이전트에게는 
 모든 사이트가 전부 필요하지는 않다. 사이트에 있는 것만큼만 적용한다.
 | 단계 | 사이트 조건 | 적용할 것 | 필요한 것 |
 |---|---|---|---|
-| A. 읽기 | 어떤 사이트든 (정적 사이트 포함) | .md 쌍둥이, 발견 경로, `/skill.md`, `robots.txt`, 접근성 규칙 | 서버 코드 약간 또는 빌드 때 .md 생성. DB 없음 |
+| A. 읽기 | 어떤 사이트든 (정적 사이트 포함) | .md 쌍둥이, 발견 경로, `/skill.md`, `robots.txt`, 접근성 규칙 | 서버 코드 약간 또는 빌드 때 .md 생성(`scripts/html-to-md.mjs`). DB 없음 |
 | B. 행동 | 로그인과 POST가 있는 사이트 | 주체 구별, 에이전트 토큰, CSRF, 멱등 키, 원자적 점유, 봉투·오류 | 테이블 2~3개 (`agent_tokens`, `idempotency_keys`, `usage_log`) |
 | C. 승인 | 결제·삭제·외부 발송이 있는 사이트 | 대기 행 + 패스키 승인 | 테이블 3개, WebAuthn 라이브러리, 패스키 등록 화면 |
 
 A단계만으로 "토큰 절감" 효과는 이미 난다. B·C는 에이전트가 **행동**까지 해야 할 때만 한다.
+
+**붙이기만 하면 되는 범위:** A단계는 `core/`와 `scripts/`만으로 된다. B·C단계는 아래 "`core/`가 대신 해 주지 않는 것"을 서비스가 만들어야 한다. 기능이 브라우저 안에서만 돌면(규칙 16) B·C단계를 붙일 서버 행동 자체가 없다.
 
 ## `core/`가 대신 해 주지 않는 것
 참조 구현은 판단 규칙(협상, 직렬화, 봉투, 주체 판별, CSRF 검사, 멱등 흐름, 캐시)만 담는다. 아래는 서비스가 직접 만든다.
@@ -64,11 +66,14 @@ A단계만으로 "토큰 절감" 효과는 이미 난다. B·C는 에이전트�
 MCP 어댑터(Streamable HTTP 전송만)를 같은 행동 목록 위에 얹는다. 행동 정의는 페이지 모델의 `actions`를 그대로 재사용한다. 보류: WebMCP, Web Bot Auth 서명, A2A agent-card. → `references/standards.md`
 
 ## 파일 안내
-- `references/rules.md` — 설계 규칙 12개 (무엇을, 왜)
+- `references/rules.md` — 설계 규칙 18개 (무엇을, 왜)
 - `references/http-contract.md` — 헤더, 상태 코드, 오류 코드, 멱등 키 계약
 - `references/approval.md` — 대기 행과 패스키 승인, 위협 모델
 - `references/checklist.md` — 출시 전 점검표
 - `references/standards.md` — 관련 규격 현황과 확인 날짜
-- `templates/` — `skill.md`, `robots.txt`, `schema.sql` 견본
+- `references/deploy.md` — 런타임별 붙이는 법 (Node, Workers, 정적 호스팅)
+- `templates/` — `skill.md`, `robots.txt`, `robots-private.txt`(비공개 기간), `schema.sql` 견본
 - `reference-impl/core/` — 프레임워크에 묶이지 않는 TypeScript 핵심 모듈 (Web 표준 `Request`/`Response`)
-- `scripts/measure-tokens.mjs` — HTML 대 .md 크기·토큰 추정 비교
+- `scripts/measure-tokens.mjs` — HTML 대 .md 크기·토큰 추정 비교 (`-H`로 쿠키·토큰)
+- `scripts/html-to-md.mjs` — 정적 HTML 에서 .md 쌍둥이 만들기
+- `reference-impl/core/extract.ts` — HTML → 페이지 모델 (로더 없는 사이트용)

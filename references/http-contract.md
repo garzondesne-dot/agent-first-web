@@ -38,6 +38,8 @@
 | 주체별 한도 초과 | 429 + `Retry-After` | `RATE_LIMITED` / `HOLD_LIMIT` | true |
 | 승인 만료·재사용 | 410 | `APPROVAL_EXPIRED` / `APPROVAL_USED` | false |
 
+결과가 파일이면 본문 `data.files`에 `[{name, media_type, href, bytes?, expires_at?}]`를 넣는다(규칙 17). 파일 GET 은 행동과 같은 인증, `Cache-Control: no-store`, 만료 뒤 410.
+
 오류 본문은 항상 4필드: `{"code","reason","recoverable","suggested_fix"}`. `suggested_fix`에는 에이전트가 바로 할 수 있는 요청을 적는다(예: `GET /rooms/3.md로 빈 슬롯을 다시 확인`).
 
 ## 멱등 키 계약

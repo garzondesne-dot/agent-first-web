@@ -13,6 +13,9 @@
 - [ ] HTML의 form 목록과 .md의 "행동" 절이 같은 `actions`에서 나온다
 - [ ] UGC는 라벨 블록 안에만 있고 `next`·행동에 UGC 링크가 없다
 
+- [ ] 로더가 없는 페이지는 `extractPageModel`(또는 `scripts/html-to-md.mjs`)로 만든 `.md`를 사람이 한 번 훑어 빠진 글·뒤섞인 순서가 없는지 봤다
+- [ ] 설명 글이 표에 억지로 들어가지 않고 `sections`에 있다
+
 ## 행동
 - [ ] 같은 `Idempotency-Key` 두 번 → 실행 1번, 같은 응답
 - [ ] 같은 키 + 다른 본문 → 422
@@ -20,6 +23,9 @@
 - [ ] 사람 폼 이중 클릭 → 실행 1번 (`request_id`)
 - [ ] 낡은 `If-Match` → 412, 남이 점유 → 409, 동시 점유 경쟁 테스트(병렬 20건)에서 성공 1건
 - [ ] 주체별 동시 점유 상한 초과 → 429
+
+- [ ] 브라우저 안에서만 도는 기능은 `runsIn: "browser"`로 "사람 화면에서만"이라고 적혀 있다
+- [ ] 결과가 파일인 행동은 `data.files`(`FileRef`)로 주소를 주고, 파일 GET 이 같은 인증·`no-store`다
 
 ## 보안
 - [ ] 다른 출처에서 보낸 쿠키 폼 POST가 거절된다 (Origin·CSRF)
@@ -33,7 +39,8 @@
 - [ ] 다른 사용자의 승인 페이지·`/challenge`·`/verify` → 404
 - [ ] 승인 성공 뒤 `passkeys.sign_count`가 갱신된다
 - [ ] 세션 쿠키 이름이 `principal`과 `cacheHeaders`에서 같다
-- [ ] `robots.txt`가 `/approvals/`를 막지 않고, 승인 페이지에 `X-Robots-Tag: noindex`가 있다
+- [ ] `robots.txt`가 `/approvals/`를 막지 않고, 승인 페이지에 `X-Robots-Tag: noindex`가 있다 (비공개 기간 전체 차단이면 해당 없음, 규칙 15)
+- [ ] 잠긴 사이트: `.md`·json 요청이 HTML 로그인 화면이 아니라 401 오류 4필드(또는 짧은 Markdown)를 받는다
 
 ## 캐시
 - [ ] 쿠키나 Authorization이 있는 요청의 응답이 전부 `no-store` (멱등 재응답 포함)
@@ -41,6 +48,7 @@
 - [ ] 공개 `.md`는 캐시된다 (응답이 요청마다 달라지는 값이 없다)
 
 ## 문서
+- [ ] 하위 주소가 여럿이면 홈 `/skill.md`에 주소별 안내 표가 있다
 - [ ] `/skill.md` 행동 표에 모든 행동의 상태·지원 종료일·대체 행동이 있다
 - [ ] `robots.txt`와 `/skill.md`의 콘텐츠 사용 의사가 같다
 - [ ] 버튼·링크 이름에 맥락이 있고, 상태가 텍스트로 쓰여 있다

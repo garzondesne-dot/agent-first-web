@@ -20,12 +20,38 @@ export interface Action {
   needsApproval?: boolean;
   /** If-Match로 보낼 ETag (리소스 단위) */
   ifMatch?: string;
+  /**
+   * 행동이 어디서 도는가. 기본 "server".
+   * "browser": 계산이 브라우저 안에서만 돈다(예: WebAssembly 엔진, 파일을 그 자리에서 만들어 내려받기).
+   * 서버 엔드포인트가 없으므로 에이전트 경로가 없다. Markdown은 "사람 화면에서만"으로 적고 href는 그 화면 주소다.
+   */
+  runsIn?: "server" | "browser";
 }
 
 export interface Table {
   caption?: string;
   columns: string[];
   rows: (string | number)[][];
+}
+
+/** 표로 담기 어려운 본문(문단·목록). 페이지가 설명하는 글을 잃지 않게 한다 */
+export interface Section {
+  /** 빈 문자열이면 제목 없이 본문만 */
+  heading: string;
+  /** 화면 순서대로: 문단(p) 또는 목록(list) */
+  blocks: SectionBlock[];
+}
+export type SectionBlock = { p: string } | { list: string[] };
+
+/** 행동 결과로 생긴 파일. 본문에 파일을 싣지 않고 내려받을 주소를 준다 */
+export interface FileRef {
+  name: string;
+  media_type: string;
+  /** GET 주소. 같은 인증으로 받는다. URL 안에 비밀을 넣지 않는다 */
+  href: string;
+  bytes?: number;
+  /** ISO 8601. 지나면 410 */
+  expires_at?: string;
 }
 
 export interface Link {
@@ -43,6 +69,7 @@ export interface PageModel {
   title: string;
   /** 한두 문장 요약 */
   summary: string;
+  sections?: Section[];
   tables?: Table[];
   actions?: Action[];
   next?: Link[];
