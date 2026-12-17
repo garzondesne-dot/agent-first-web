@@ -18,6 +18,11 @@ export interface ApiError {
   reason: string;
   recoverable: boolean;
   suggested_fix: string;
+  /** 아래는 선택 (http-contract.md "오류에 더 넣을 수 있는 필드") */
+  field?: string;
+  allowed_values?: (string | number)[];
+  next_action?: string;
+  request_id?: string;
 }
 
 export function ok<T>(
