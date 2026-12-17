@@ -1,9 +1,11 @@
 # 설계 규칙 12개
 
+> 이 규칙은 "서버가 페이지를 만들고 POST 주소가 있는 사이트"를 기준으로 썼다. 정적 사이트, 브라우저 안에서만 도는 기능, 파일 결과물, 잠금·비공개 내용, 여러 주소는 `site-types.md`, `files.md`, `private-content.md`를 먼저 본다.
+
 각 규칙은 "규칙 → 이유 → 하는 법" 순서다. 근거는 설계검토-v1과 GPT 반박 검토(2026-12-17)다.
 
 ## 1. 페이지 모델 하나, 표현 둘
-- **규칙:** 로더는 페이지 모델 `{title, summary, tables, actions, next, ugc}`를 돌려준다. HTML은 페이지별 템플릿이, Markdown은 공통 직렬화기 하나가 그린다.
+- **규칙:** 로더는 페이지 모델 `{title, summary, tables, actions, next, ugc, files}`를 돌려준다. 표·행동·파일에는 공개 범위(`visibility`)를 붙일 수 있다. HTML은 페이지별 템플릿이, Markdown은 공통 직렬화기 하나가 그린다.
 - **이유:** 페이지마다 Markdown 템플릿을 두면 한쪽만 고치는 일이 생긴다. 사람과 에이전트가 보는 정보가 조용히 어긋난다.
 - **하는 법:** `reference-impl/core/markdown.ts`. HTML 템플릿의 form도 `actions`에서 만들면 두 표현의 행동 목록이 어긋날 수 없다.
 
@@ -13,7 +15,7 @@
 - **하는 법:** `reference-impl/core/negotiate.ts`. `Accept`로 형식이 바뀌는 응답에는 `Vary: Accept`를 붙인다.
 
 ## 3. 발견 경로 세 겹
-- **규칙:** ① HTML 응답 **헤더** `Link: </rooms/3.md>; rel="alternate"; type="text/markdown"` ② `<head>`에 같은 `<link>` ③ `/skill.md`에 "URL 끝에 .md를 붙이면 된다" 한 줄.
+- **규칙:** ① HTML 응답 **헤더** `Link: </rooms/3.md>; rel="alternate"; type="text/markdown"` ② `<head>`에 같은 `<link>` ③ `/skill.md`에 "URL 끝에 .md를 붙이면 된다" 한 줄. (헤더를 붙일 수 없는 정적 호스팅은 ①을 빼고 ②③으로 한다. `site-types.md` 1절)
 - **이유:** `<head>`의 link만 있으면 에이전트가 HTML 본문을 먼저 받아야 해서 아끼려던 토큰을 이미 쓴다. 헤더는 HEAD 요청만으로 보인다.
 - **하는 법:** Markdown 응답에는 반대로 `Link: <원래 URL>; rel="canonical"`.
 

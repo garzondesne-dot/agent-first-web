@@ -37,8 +37,11 @@
 | 같은 멱등 키에 다른 본문 | 422 | `IDEMPOTENCY_KEY_REUSED` | false |
 | 주체별 한도 초과 | 429 + `Retry-After` | `RATE_LIMITED` / `HOLD_LIMIT` | true |
 | 승인 만료·재사용 | 410 | `APPROVAL_EXPIRED` / `APPROVAL_USED` | false |
+| 파일 주소 만료 | 410 | `FILE_EXPIRED` | true |
+| 요청이 너무 큼 | 413 | `TOO_LARGE` | true |
+| 작업 실패 (상태 페이지 안) | 200 | `JOB_FAILED` | 경우에 따라 |
 
-오류 본문은 항상 4필드: `{"code","reason","recoverable","suggested_fix"}`. `suggested_fix`에는 에이전트가 바로 할 수 있는 요청을 적는다(예: `GET /rooms/3.md로 빈 슬롯을 다시 확인`).
+JSON 오류 본문은 항상 4필드: `{"code","reason","recoverable","suggested_fix"}`. 예외 하나: **페이지를 `.md`로 요청했을 때의 401·403**은 같은 상태 코드에 Markdown 잠금 안내를 본문으로 준다(`private-content.md`). `suggested_fix`에는 에이전트가 바로 할 수 있는 요청을 적는다(예: `GET /rooms/3.md로 빈 슬롯을 다시 확인`).
 
 ## 멱등 키 계약
 **누가 만드나**
