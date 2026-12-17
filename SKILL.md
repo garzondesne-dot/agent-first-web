@@ -72,6 +72,7 @@ A단계만으로 "토큰 절감" 효과는 이미 난다. B·C는 에이전트�
 - `/skill.md` 본문 (행동 표는 페이지 모델의 `actions`에서 뽑아 만들면 어긋나지 않는다)
 
 ## 2단계 (행동이 10개를 넘을 때만)
+- 별도 API 경로(`/api/v1`)나 MCP 도구를 얹을 때는 폼과 **같은 처리 함수**를 부르는 얇은 층으로만 만든다 → `references/http-contract.md` "별도 API 경로를 둘 때"
 MCP 어댑터(Streamable HTTP 전송만)를 같은 행동 목록 위에 얹는다. 행동 정의는 페이지 모델의 `actions`를 그대로 재사용한다. 보류: WebMCP, Web Bot Auth 서명, A2A agent-card. → `references/standards.md`
 
 ## 파일 안내
@@ -83,7 +84,8 @@ MCP 어댑터(Streamable HTTP 전송만)를 같은 행동 목록 위에 얹는�
 - `references/private-content.md` — 잠금·비공개 내용, 문항·정답 보호
 - `scripts/check-site.mjs` — 문서와 실제의 일치 점검: `/skill.md`가 말한 것과 사이트가 실제로 하는 것을 대조한다 (GET만 보냄)
 - `references/patterns.md` — 공통 패턴: 쇼핑, 숙박, 좌석 운송(항공·버스·기차), 호출(택시), 시간 예약
-- `references/payments.md` — 에이전트 결제: 건별 승인, 사전 한도(위임)
+- `references/payments.md` — 에이전트 결제: 건별 승인, 사전 한도(위임), 시험 모드(모의 결제)
+- `templates/robots-private.txt` — 비공개 시험판용 robots.txt (자동 수집은 막고 안내문은 열어 둠)
 - `references/checklist.md` — 출시 전 점검표
 - `references/standards.md` — 관련 규격 현황과 확인 날짜
 - `templates/` — `skill.md`, `robots.txt`, `schema.sql` 견본
