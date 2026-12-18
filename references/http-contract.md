@@ -16,6 +16,7 @@
 ## 본문 형식 판정 (행동 엔드포인트)
 - 요청 `Content-Type`이 `application/json`이거나, 협상 결과가 json|md → **본문 응답** (201/202/4xx + 봉투)
 - 그 밖(HTML form 전송) → **303 See Other** + `Location`
+- **JSON으로 보낸 행동 요청에는 성공이든 실패든 JSON으로 답한다.** 검증 실패, 로그인 필요, 서버 오류 때 200 HTML(오류 화면, 로그인 화면)이나 HTML로 가는 303을 돌려주지 않는다. 프레임워크의 기본 오류 화면이 끼어드는 곳(전역 오류 처리기, 로그인 가로채기)을 따로 확인한다. 오류 본문은 `/skill.md`에 선언한 필드 이름 그대로다.
 - 303은 새로고침 시 POST 재전송을 피하게 해 줄 뿐, 중복 실행 방지 장치가 아니다. 중복 방지는 아래 멱등 키가 맡는다.
 
 ## 상태 코드와 오류 코드
@@ -38,6 +39,7 @@
 | 주체별 한도 초과 | 429 + `Retry-After` | `RATE_LIMITED` / `HOLD_LIMIT` | true |
 | 승인 만료·재사용 | 410 | `APPROVAL_EXPIRED` / `APPROVAL_USED` | false |
 | 파일 주소 만료 | 410 | `FILE_EXPIRED` | true |
+| 이미 주문이 만들어진 견적으로 다시 결제 | 200 (기존 주문 + `already_ordered: true`) | — | — |
 | 요청이 너무 큼 | 413 | `TOO_LARGE` | true |
 | 작업 실패 (상태 페이지 안) | 200 | `JOB_FAILED` | 경우에 따라 |
 

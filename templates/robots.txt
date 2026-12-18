@@ -3,9 +3,12 @@
 User-Agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
+# 에이전트 문서는 Allow 로 명시한다. 나중에 Disallow 를 더해도 문서가 같이 막히지 않게 한다.
+Allow: /skill.md
+Allow: /llms.txt
 Disallow: /settings/
 # /approvals/ 는 막지 않는다. 에이전트가 승인 상태(/approvals/{id}.md)를 확인해야 한다.
 # 색인 방지는 응답 헤더 X-Robots-Tag: noindex 와 인증으로 한다.
 
-# 에이전트 안내 문서
-# https://{host}/skill.md
+# AI 에이전트용 안내: https://{host}/skill.md  (색인: https://{host}/llms.txt)
+# 카탈로그(.md, ?format=json) 경로를 Disallow 로 막지 않는다.

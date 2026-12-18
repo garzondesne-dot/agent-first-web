@@ -94,6 +94,29 @@ export async function checkSite(base, fetchImpl = fetch) {
   else if (llms.status >= 300 && llms.status < 400) warn("/llms.txt 가 리다이렉트입니다. 링크 목록을 담은 색인 파일로 두는 편이 관례에 맞습니다.");
   else warn(`/llms.txt 가 ${llms.status} 입니다.`);
 
+  // 7. 발견 층: 화면으로 들어온 에이전트가 문서를 찾을 수 있는가 (references/discovery.md)
+  if (home.status === 200) {
+    const headLink = [...home.body.matchAll(/<link\b[^>]*>/gi)].some((m) => /\brel\s*=\s*["']?alternate/i.test(m[0]) && /\bhref\s*=\s*["'][^"']*skill\.md/i.test(m[0]));
+    const textLink = /<a\b[^>]*\bhref\s*=\s*["'][^"']*(?:skill\.md|llms\.txt)/i.test(home.body);
+    if (headLink && textLink) ok("첫 화면에 안내 문서로 가는 <link rel=\"alternate\"> 와 글자 링크가 둘 다 있습니다.");
+    else if (headLink) warn("첫 화면에 안내 문서로 가는 글자 링크(<a href=\"/skill.md\">AI 에이전트용 안내</a>)가 없습니다. 화면을 보는 에이전트는 <head> 를 보지 못합니다.");
+    else if (textLink) warn("첫 화면 <head> 에 <link rel=\"alternate\" type=\"text/markdown\" href=\"/skill.md\"> 가 없습니다.");
+    else fail("첫 화면에 안내 문서로 가는 신호가 하나도 없습니다 (<head> 의 link 도, 글자 링크도 없음). 화면으로 들어온 에이전트는 /skill.md 를 읽지 않고 지나갑니다.");
+  }
+  if (robots.status === 200) {
+    if (blocksPath(robots.body, "/skill.md") && !blocksAll(robots.body)) fail("robots.txt 의 Disallow 규칙에 /skill.md 가 걸립니다. Allow: /skill.md 를 적으세요.");
+    if (llms.status === 200 && blocksPath(robots.body, "/llms.txt")) warn("robots.txt 의 Disallow 규칙에 /llms.txt 가 걸립니다. Allow: /llms.txt 를 적으세요.");
+  }
+  const lead = leadLines(skill.body, 5);
+  const version = /^version\s*:\s*(\S+)/m.exec(front)?.[1];
+  if (version && lead[0]?.includes(version)) ok("안내 문서 본문 첫 줄에 버전이 있습니다.");
+  else warn("안내 문서 본문 첫 줄에 버전이 없습니다. 머리말을 읽지 않는 에이전트도 버전을 보게 첫 줄에 적으세요.");
+  if (TRADE.test(skill.body)) {
+    if (lead.some((l) => BOUNDARY.test(l))) ok("안내 문서 첫머리에 거래 경계(어디서 멈출지)가 있습니다.");
+    else warn("안내 문서가 결제·주문을 다루는데 첫 다섯 줄 안에 경계 문장(예: \"결제하지 말고 견적 주소를 건네고 멈추세요\")이 없습니다. 끝까지 읽지 않으면 경계를 놓칩니다.");
+    if (llms.status === 200 && !BOUNDARY.test(llms.body)) warn("/llms.txt 에 거래 경계 한 줄이 없습니다.");
+  }
+
   return results;
 
   async function checkJson(path, mustWork) {
@@ -125,6 +148,32 @@ export function blocksAll(text) {
     if (key === "allow" && (value === "/skill.md" || value === "/")) allowSkill = true;
   }
   return blocked && !allowSkill;
+}
+
+const TRADE = /결제|주문|예약/;
+const BOUNDARY = /멈추|하지 마|하지 않|금지|stop/i;
+
+/** robots.txt 의 User-agent: * 묶음에서 이 경로가 막히는가 (가장 긴 규칙이 이기고, 길이가 같으면 Allow) */
+export function blocksPath(text, path) {
+  let applies = false, lastWasAgent = false, best = { len: -1, allow: true };
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(raw.replace(/#.*/, "").trim());
+    if (!m) continue;
+    const key = m[1].toLowerCase(), value = m[2].trim();
+    if (key === "user-agent") { applies = lastWasAgent ? applies || value === "*" : value === "*"; lastWasAgent = true; continue; }
+    lastWasAgent = false;
+    if (!applies || !value || (key !== "allow" && key !== "disallow") || /[*$]/.test(value)) continue;
+    if (!path.startsWith(value)) continue;
+    const allow = key === "allow";
+    if (value.length > best.len || (value.length === best.len && allow)) best = { len: value.length, allow };
+  }
+  return !best.allow;
+}
+
+/** 머리말과 주석을 뺀 본문의 첫 n줄 (빈 줄 제외) */
+export function leadLines(md, n) {
+  return md.replace(/^---\r?\n[\s\S]*?\r?\n---/, "").replace(/<!--[\s\S]*?-->/g, "")
+    .split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, n);
 }
 
 /** 안내 문서의 「페이지 목록」 절(없으면 문서 전체)에서 이 사이트의 경로를 뽑는다. {틀} 이 든 경로와 파일은 뺀다. */

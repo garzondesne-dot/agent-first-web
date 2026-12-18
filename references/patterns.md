@@ -38,12 +38,74 @@
 - 목록 공통 매개변수: `sort=price_asc|price_desc|recommended`, `limit`(기본 20, 최대 100), `cursor`. 다음 쪽은 `next`의 `next_page` 항목에 `cursor`가 든 주소로 준다.
 - **견적은 스냅샷이다.** 발급 뒤 가격표가 바뀌어도 만료 전까지 총액이 고정되고, 만료된 견적으로는 결제할 수 없다. 견적 응답에 줄별 내역 `lines[]`(`{type, name, qty, unit_price, amount}`)를 넣어 사람에게 보여 줄 승인 내용이 그대로 나오게 한다.
 - **묶음 견적:** 한 번에 살 것이 여러 종류면(상품 + 숙소 + 항공) 한 견적·한 총액으로 묶을 수 있게 한다(`items[]`에 `type`별 항목). 사람의 승인이 세 번에서 한 번으로 준다. 사이트 문서가 에이전트 쪽의 승인 규칙을 면제해 줄 수는 없으므로, 면제를 선언하지 말고 묶어서 횟수를 줄인다.
-- **완료는 에이전트가 스스로 확인한다.** `GET /orders?quote_id=…`로 그 견적에서 나온 주문을 찾을 수 있게 한다. 사람이 주문 번호를 불러 줄 필요가 없다. 주문 응답은 `status`(`pending | paid | failed | cancelled | expired` 고정), `total`, `currency`, `paid_at`, `lines[]`, 시험 여부(`mode`, `mock`)를 준다. 에이전트는 자기 토큰이 만든 견적의 주문만 볼 수 있다.
+- **완료는 에이전트가 스스로 확인한다.** `GET /orders?quote_id=…`로 그 견적에서 나온 주문을 찾을 수 있게 한다. 사람이 주문 번호를 불러 줄 필요가 없다. 주문 응답은 `status`(`pending | paid | failed | cancelled | expired` 고정), `total`, `currency`, `paid_at`, `lines[]`, 시험 여부(`mode`, `mock`)를 준다. 토큰이 있는 사이트에서는 에이전트가 자기 토큰이 만든 견적의 주문만 볼 수 있다. 토큰이 없는 사이트는 아래 「주문 상태 조회」를 따른다.
 - 무료로 자동 배정되는 것(무료 좌석 등)은 `"seat": "auto_free"`처럼 값으로 고를 수 있게 한다. "부가 옵션 없이"라는 지시와 필수 선택이 부딪치지 않는다.
 - 시간은 모두 ISO 8601 + 시간대(`2026-12-18T14:00:00+09:00`). 날짜만이면 `2026-12-18`.
 - 목록은 페이지당 개수를 제한하고 `truncated`와 `next`로 다음 쪽을 준다.
 - 공통 오류 코드: `NOT_AVAILABLE`(품절·만석), `PRICE_CHANGED`(견적 뒤 가격 바뀜 → 새 견적), `QUOTE_EXPIRED`, `OPTION_REQUIRED`(옵션 미선택), `HOLD_EXPIRED`, `NOT_CANCELLABLE`, `MISSING_INFO`(`requires`가 안 채워짐).
 - 사람 화면에는 schema.org 구조화 데이터(JSON-LD)를 함께 넣는다: `Product`/`Offer`, `LodgingReservation`, `FlightReservation`, `BusReservation`, `TaxiReservation`, `FoodEstablishmentReservation`. 검색 엔진과 화면을 보는 에이전트가 같은 뜻으로 읽는다.
+
+## 조건은 빈칸 없이 선언한다
+빈칸은 에이전트에게 추측을 부른다. 조식 칸이 비어 있으면 에이전트는 "아마 없음"이라고 전하거나, 확인하러 화면을 더 돌아다닌다. 사이트가 "없음"이라고 **선언**하면 확인 단계가 사라진다.
+
+- 아래 표의 항목은 상품·객실·항공권마다 **항상 싣는다.** 키를 빼거나 `null`·빈 문자열로 두지 않는다.
+- 값이 없을 때 쓰는 말은 둘뿐이다.
+  | JSON | Markdown | 뜻 | 에이전트가 사용자에게 할 말 |
+  |---|---|---|---|
+  | `"none"` | 없음 | 사이트가 **없다고 확인**한다 | "무료 취소는 없습니다" |
+  | `"not_provided"` | 미제공 | 사이트가 이 정보를 **갖고 있지 않다** | "무료 취소 여부는 사이트에 정보가 없습니다" |
+- 화면(HTML)은 그대로 둔다. 같은 데이터의 기계용 사본(`.md` 표, `?format=json`)에만 적용해도 된다. 다만 화면에 없는 조건을 사본에서 "없음"이라고 선언하려면 **실제 운영 규칙이 그렇다는 것을 사이트 주인이 확인**해야 한다. 모르면 "미제공"이다.
+
+| 범위 | 항상 싣는 항목 |
+|---|---|
+| 공통 | `id`, `name`, `image_urls[]`, `total`, `currency`, `breakdown[]`(상품가·배송비·세금·추가 요금), `valid_until`(견적 유효 시한 또는 `"none"`) |
+| 상품 | 옵션마다 `option_id`, `name`, `in_stock`(true/false), `image_url`, `extra_amount`(추가금, 없으면 0) |
+| 숙소 | `capacity`(정원), `child_policy`(`{max_age, free_stay}`: 아동 나이 상한, 무료 투숙 여부), `breakfast`(`{included, guests}`: 포함 여부와 포함 인원), `free_cancel_until`(시각 또는 `"none"`), `image_urls[]` |
+| 항공 | `cabin_class`(좌석 등급), `baggage`(`{carry_on, checked}`: 포함 여부), `change_policy`, `cancel_policy` |
+
+```json
+{"room_id": "room_family", "name": "패밀리 룸", "image_urls": ["https://example.kr/img/family-1.jpg"],
+ "capacity": 4, "child_policy": {"max_age": 12, "free_stay": false},
+ "breakfast": "none", "free_cancel_until": "none",
+ "total": 129000, "currency": "KRW",
+ "breakdown": [{"label": "객실 1박", "amount": 119000}, {"label": "3번째 투숙객 추가", "amount": 10000}],
+ "valid_until": "none"}
+```
+이미지는 주소만 싣는다. 사람이 견적 주소에서 같은 사진을 보고 "이 방이 맞다"고 확인하는 데 쓴다.
+
+## 견적 주소: 건네고 멈춘다
+결제 수취·PG 연동을 하지 않는 사이트의 기본 거래 방식이다. 에이전트는 **주소 하나를 만들어 사람에게 건네고 멈춘다.** 사람이 그 주소에서 사진·총액·조건을 확인하고 직접 결제한다.
+
+| | 조건 주소 (간판 수준) | 견적 주소 (파이프라인) |
+|---|---|---|
+| 모양 | `/checkout?item=mug&option=blue&qty=1`, `/stays/3?checkin=2026-12-26&checkout=2026-12-27&guests=3` | `/quotes/{quote_id}` |
+| 서버 저장 | 없음. 주소의 매개변수가 전부다 | 견적 행(가격 스냅샷) |
+| 가격 | 열 때마다 다시 계산한다. `valid_until: "none"`이라고 적는다 | 만료 전까지 고정 |
+| 필요한 것 | 화면이 주소 매개변수를 읽어 그 상태로 열리면 된다 | `POST …/quote` 행동, 저장소 |
+
+- 어느 쪽이든 **주소를 여는 것만으로는 아무것도 바뀌지 않는다**(GET). 주문은 사람이 그 화면에서 버튼을 눌러야 생긴다.
+- 주소 매개변수의 이름과 값 형식(`checkin=YYYY-MM-DD`, `guests=정수`)을 `/skill.md`에 적는다. 에이전트가 화면 입력 칸을 거치지 않고 주소를 조립할 수 있다.
+- 견적 응답은 건넬 주소와 멈추라는 말을 함께 준다.
+  ```json
+  {"summary": "패밀리 룸 12월 26일 1박, 3명, 129,000원 견적입니다. 이 주소를 사용자에게 전달하고 멈추세요.",
+   "data": {"quote_id": "q_8f3k2m9x7c1v5b0n", "handoff_url": "https://example.kr/quotes/q_8f3k2m9x7c1v5b0n",
+            "total": 129000, "currency": "KRW", "valid_until": "2026-12-18T15:30:00+09:00",
+            "agent_stop": "결제는 사람이 handoff_url 에서 직접 합니다. 에이전트는 결제하지 않습니다."},
+   "truncated": false,
+   "next": [{"action": "order_status", "method": "GET", "href": "/orders?quote_id=q_8f3k2m9x7c1v5b0n"}]}
+  ```
+- `quote_id`는 추측할 수 없는 난수(128비트 이상)로 만든다. 주소를 아는 사람은 누구나 견적을 볼 수 있으므로 견적 화면에 이름·주소·연락처를 싣지 않는다.
+- **같은 견적으로 두 번 결제하려 하면 새 주문을 만들지 않고 이미 만든 주문을 보여 준다.** 견적 행에 `order_id`를 유니크로 묶고, 두 번째 요청은 그 주문 화면으로 보낸다(JSON이면 200 + 기존 주문 + `"already_ordered": true`). 사람이 뒤로 가기·새로고침을 해도, 에이전트가 같은 주소를 다시 건네도 주문은 하나다.
+
+## 주문 상태 조회: 로그인 없이, 읽기 전용
+결제는 사람의 브라우저에서 일어나므로 에이전트에게는 그 세션이 없다. 에이전트가 완료를 확인하려면 **세션과 무관하게 열리는 읽기 전용 주소**가 있어야 한다.
+
+- 주소: `GET /orders/{order_ref}` (`.md`, `?format=json` 포함). 견적에서 찾을 때는 `GET /orders?quote_id=…`.
+- 싣는 것: `status`(`pending | paid | failed | cancelled | expired`), `cancellable`(true/false), `cancel_until`(시각 또는 `"none"`), `total`, `currency`, 줄별 내역, `mode`·`mock`.
+- **싣지 않는 것: 이름, 주소, 연락처, 결제 수단.** 번호만 알면 열리는 화면이기 때문이다.
+- `order_ref`는 추측할 수 없어야 한다. 주문 번호가 순번(`1001`, `1002`)이면 그 번호로 열지 않고, 조회용 난수(128비트 이상)를 따로 발급한다. 순번만으로 열리면 남의 주문을 차례로 훑을 수 있다.
+- 응답 헤더: `Cache-Control: no-store`, `X-Robots-Tag: noindex`. 조회 횟수를 주소별로 제한한다(429).
+- 이 화면에는 상태를 바꾸는 버튼을 두지 않는다. 취소는 사람이 로그인한 화면에서 한다.
 
 ## 개인 정보는 에이전트를 거치지 않는다
 여권 번호, 주민등록번호, 카드 번호, 상세 주소 같은 정보는 에이전트가 받아 적어 넣지 않는다.

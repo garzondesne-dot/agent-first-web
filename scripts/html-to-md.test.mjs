@@ -1,4 +1,4 @@
-// 실행: node --test scripts/
+// 실행: node --test scripts/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { htmlToMarkdown, safeUrl, PRIVATE_LINE } from "./html-to-md.mjs";

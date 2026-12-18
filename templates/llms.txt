@@ -1,9 +1,14 @@
 # {서비스 이름}
 
 > {서비스를 한 줄로 소개}
+> 에이전트가 지킬 경계: {결제하지 마세요. 견적 주소를 사용자에게 건네고 멈추세요.}
 
 ## 에이전트 안내
-- [에이전트 안내 (정본)](https://{host}/skill.md): 범위, 형식, 행동, 오류 형식
+- [에이전트 안내 (정본)](https://{host}/skill.md): 범위, 형식, 행동, 오류 형식. 화면을 조작하기 전에 먼저 읽으세요
+
+## 카탈로그
+- [{상품 목록}](https://{host}/{products}.md): Markdown 표 · JSON은 `https://{host}/{products}?format=json`
+- [{숙소 목록}](https://{host}/{stays}.md): Markdown 표 · JSON은 `https://{host}/{stays}?format=json`
 
 ## 페이지
 - [홈](https://{host}/index.md): {한 줄}

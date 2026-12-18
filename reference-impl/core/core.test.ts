@@ -1,4 +1,4 @@
-// 실행: node --test reference-impl/core/   (Node 22.18+ 는 TypeScript를 그대로 실행)
+// 실행: node --test reference-impl/core/*.test.ts   (Node 22.18+ 는 TypeScript를 그대로 실행)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { negotiate, fromAccept, wantsBodyResponse } from "./negotiate.ts";
